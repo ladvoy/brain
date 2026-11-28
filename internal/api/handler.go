@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/ladvoy/brain/internal/api/gen"
 	"github.com/ladvoy/brain/internal/assembly"
@@ -740,6 +741,23 @@ func toGenFact(f model.Fact) gen.Fact {
 		n := f.Source.Note
 		gf.Source.Note = &n
 	}
+	if f.Source.Date != "" {
+		gf.Source.Date = openDateString(f.Source.Date)
+	}
+	if f.TimeFrom != nil || f.TimeTo != nil {
+		gf.Time = &struct {
+			From *openapi_types.Date `json:"from,omitempty"`
+			To   *openapi_types.Date `json:"to,omitempty"`
+		}{From: openDatePtr(f.TimeFrom), To: openDatePtr(f.TimeTo)}
+	}
+	if f.Disclosure != nil {
+		if b, err := json.Marshal(f.Disclosure); err == nil {
+			var d gen.DisclosureRule
+			if json.Unmarshal(b, &d) == nil && d.Until != "" {
+				gf.Disclosure = &d
+			}
+		}
+	}
 	if len(f.Interpretation) > 0 {
 		ir := make([]gen.InterpretationRule, 0, len(f.Interpretation))
 		for _, rule := range f.Interpretation {
@@ -835,26 +853,117 @@ func applyFactPatch(f *model.Fact, raw map[string]any) {
 	if v, ok := raw["status"].(string); ok {
 		f.Status = v
 	}
+	if v, ok := raw["author"]; ok {
+		f.Author = nil
+		if s, ok := v.(string); ok && s != "" {
+			f.Author = &s
+		}
+	}
+	if v, ok := raw["revalidate"]; ok {
+		f.Revalidate = nil
+		if s, ok := v.(string); ok && s != "" {
+			f.Revalidate = &s
+		}
+	}
 	if v, ok := raw["groups"]; ok {
-		b, _ := json.Marshal(v)
-		_ = json.Unmarshal(b, &f.Groups)
+		f.Groups = stringList(v)
+	}
+	if v, ok := raw["keys"]; ok {
+		f.Keys = stringList(v)
+	}
+	if v, ok := raw["core"]; ok {
+		f.Core = stringList(v)
 	}
 	if v, ok := raw["visibility"]; ok {
-		b, _ := json.Marshal(v)
-		var vis model.Visibility
-		if json.Unmarshal(b, &vis) == nil {
-			f.Visibility = &vis
+		f.Visibility = nil
+		if v != nil {
+			var vis model.Visibility
+			if decodeInto(v, &vis) == nil && vis.Mode != "" {
+				f.Visibility = &vis
+			}
 		}
 	}
 	if v, ok := raw["disclosure"]; ok {
-		b, _ := json.Marshal(v)
-		var d model.DisclosureRule
-		if json.Unmarshal(b, &d) == nil {
-			f.Disclosure = &d
+		f.Disclosure = nil
+		if v != nil {
+			var d model.DisclosureRule
+			if decodeInto(v, &d) == nil && d.Until != "" {
+				f.Disclosure = &d
+			}
 		}
 	}
 	if v, ok := raw["interpretation"]; ok {
-		b, _ := json.Marshal(v)
-		_ = json.Unmarshal(b, &f.Interpretation)
+		f.Interpretation = nil
+		if v != nil {
+			_ = decodeInto(v, &f.Interpretation)
+		}
 	}
+	if v, ok := raw["source"]; ok {
+		f.Source = model.Source{}
+		if v != nil {
+			var src model.Source
+			if decodeInto(v, &src) == nil {
+				f.Source = src
+			}
+		}
+	}
+	if v, ok := raw["time"]; ok {
+		f.TimeFrom, f.TimeTo = nil, nil
+		if v != nil {
+			var tm struct {
+				From string `json:"from"`
+				To   string `json:"to"`
+			}
+			if decodeInto(v, &tm) == nil {
+				f.TimeFrom = parseDay(tm.From)
+				f.TimeTo = parseDay(tm.To)
+			}
+		}
+	}
+}
+
+func decodeInto(v any, dest any) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(b, dest)
+}
+
+func stringList(v any) []string {
+	if v == nil {
+		return []string{}
+	}
+	var out []string
+	if decodeInto(v, &out) != nil || out == nil {
+		return []string{}
+	}
+	return out
+}
+
+func parseDay(s string) *time.Time {
+	if s == "" {
+		return nil
+	}
+	if len(s) >= 10 {
+		s = s[:10]
+	}
+	t, err := time.Parse("2006-01-02", s)
+	if err != nil {
+		return nil
+	}
+	return &t
+}
+
+func openDatePtr(t *time.Time) *openapi_types.Date {
+	if t == nil {
+		return nil
+	}
+	d := openapi_types.Date{Time: time.Date(t.UTC().Year(), t.UTC().Month(), t.UTC().Day(), 0, 0, 0, 0, time.UTC)}
+	return &d
+}
+
+func openDateString(s string) *openapi_types.Date {
+	t := parseDay(s)
+	return openDatePtr(t)
 }
