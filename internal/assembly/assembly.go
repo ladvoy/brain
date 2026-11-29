@@ -371,6 +371,8 @@ func factOwner(f model.Fact) string {
 	if f.Author != nil && *f.Author != "" {
 		return *f.Author
 	}
+	// Person cards: the subject slug is a principal. Pet/object/place cards are not —
+	// without an author, owner-only visibility matches nobody (fail-closed, D2).
 	return f.CardSlug
 }
 

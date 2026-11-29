@@ -59,7 +59,7 @@
       "additionalProperties": false,
       "properties": {
         "slug": { "type": "string" },
-        "type": { "type": "string", "description": "Open vocabulary: person, pet, place, organization, family, object, project, topic, ..." },
+        "type": { "type": "string", "description": "Open vocabulary, same fields for every kind. Conventional: person, pet (animated), object/place/organization/family/project/topic (inanimate). A card is stored when the subject has history or value of its own." },
         "name": { "type": "string" },
         "aliases": { "type": "array", "items": { "type": "string" } },
         "visibility": { "$ref": "#/$defs/visibility" },

@@ -49,7 +49,7 @@ CREATE TABLE cards (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id uuid NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
   slug       text NOT NULL,
-  type       text NOT NULL,                   -- open vocabulary
+  type       text NOT NULL,                   -- open vocabulary: person, pet, object, place, family, …
   name       text NOT NULL,
   aliases    text[] NOT NULL DEFAULT '{}',
   defaults   jsonb NOT NULL DEFAULT '{}',     -- card-level visibility/keys/time/revalidate/interpretation/disclosure/core

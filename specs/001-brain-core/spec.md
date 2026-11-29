@@ -136,6 +136,7 @@ A held fact (e.g., Becca's surprise plans) is invisible to others while the rule
 - **FR-023**: THE SYSTEM SHALL load the Carter reference project as a fixture for tests via the admin import path.
 - **FR-024**: WHEN a matched card shares a group with other cards of the project, THE SYSTEM SHALL include those cards' facts from the shared groups as related candidates (subject to visibility and budget) — shared groups are v0's cross-card relatedness link.
 - **FR-025**: THE SYSTEM SHALL return the structured context block only — never a natural-language answer; the client LLM composes the user-facing reply.
+- **FR-028**: WHEN a card of any type is stored (`person`, `pet`, `object`, `place`, `family`, …), THE SYSTEM SHALL match and assemble it on the same paths as a person card: names, aliases, facts, visibility, interpretation. Owner-only facts on a non-person card belong to the fact's author (the subject is not a principal).
 
 ### Non-functional requirements
 
@@ -147,7 +148,7 @@ A held fact (e.g., Becca's surprise plans) is invisible to others while the rule
 
 - **Project** — the deployment unit; owns principals, roles, cards, groups, audit.
 - **Principal** — a human or service reader/writer; slug, client-facing attributes, optional link to own card.
-- **Card** — one concrete subject; slug, type, name, aliases, fact-level property defaults.
+- **Card** — one concrete subject of any kind (person, pet, object, place, family, …); slug, type, name, aliases, fact-level property defaults. Same access rules for every type.
 - **Fact** — one thought; text, source, status, time, visibility, groups, core, keys, interpretation, disclosure rule, revalidate, extensions.
 - **Group** — project-wide named collection of facts (m2m).
 - **Audit entry** — append-only record of assemblies and mutations.
@@ -158,6 +159,7 @@ A held fact (e.g., Becca's surprise plans) is invisible to others while the rule
 - **SC-002**: The Carter example file imports, exports, and re-validates against `schema/project.schema.json` byte-structure intact (round-trip with `retell.py` unchanged in meaning).
 - **SC-003**: Context assembly p95 < 100 ms on the Carter fixture.
 - **SC-004**: Every response's audit entry is sufficient to reconstruct *why* each fact was included, excluded, or substituted.
+- **SC-005**: Queries about Persik (pet) and Hunter's Kawasaki (object) return those cards' facts; an owner-only fact on the object card is visible to its author and absent for other principals.
 
 ## Assumptions
 

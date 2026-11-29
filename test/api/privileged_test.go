@@ -46,6 +46,31 @@ func TestFR005_009_CardsPrincipalsGroups(t *testing.T) {
 	}
 	_ = resp.Body.Close()
 
+	resp = doJSON(t, env, "POST", "/v1/projects/p2/cards", tok.AdminToken, nil, map[string]any{
+		"slug": "blue-tin", "type": "object", "name": "the blue tin",
+	})
+	if resp.StatusCode != 201 {
+		t.Fatalf("create object card: %d %s", resp.StatusCode, body(resp))
+	}
+	_ = resp.Body.Close()
+	resp = doJSON(t, env, "GET", "/v1/projects/p2/cards/blue-tin", tok.AdminToken, nil, nil)
+	if resp.StatusCode != 200 {
+		t.Fatalf("get object card: %d %s", resp.StatusCode, body(resp))
+	}
+	var obj map[string]any
+	mustDecode(t, resp, &obj)
+	if obj["type"] != "object" {
+		t.Fatalf("object type=%v", obj["type"])
+	}
+
+	resp = doJSON(t, env, "POST", "/v1/projects/p2/cards", tok.AdminToken, nil, map[string]any{
+		"slug": "spot", "type": "pet", "name": "Spot",
+	})
+	if resp.StatusCode != 201 {
+		t.Fatalf("create pet card: %d %s", resp.StatusCode, body(resp))
+	}
+	_ = resp.Body.Close()
+
 	resp = doJSON(t, env, "POST", "/v1/projects/p2/groups", tok.AdminToken, nil, map[string]any{"name": "health"})
 	if resp.StatusCode != 201 {
 		t.Fatalf("group: %d %s", resp.StatusCode, body(resp))

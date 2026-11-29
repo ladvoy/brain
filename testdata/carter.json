@@ -54,7 +54,7 @@
         },
         {
           "id": "f_jack_moto_garage",
-          "text": "Hunter's Kawasaki motorcycle is kept in Jack's garage; motorcycles are their shared topic.",
+          "text": "Motorcycles are Jack and Hunter's shared topic.",
           "status": "confirmed",
           "source": { "type": "note", "ref": "family profile" },
           "groups": ["hobbies"]
@@ -484,31 +484,64 @@
       "extensions": {}
     },
     {
+      "slug": "kawasaki",
+      "type": "object",
+      "name": "Hunter's Kawasaki",
+      "aliases": ["the Kawasaki", "the motorcycle", "Hunter's motorcycle"],
+      "visibility": { "mode": "everyone" },
+      "facts": [
+        {
+          "id": "f_kawasaki_owner",
+          "text": "The Kawasaki motorcycle belongs to Hunter.",
+          "status": "confirmed",
+          "source": { "type": "note", "ref": "family profile" },
+          "groups": ["hobbies"],
+          "keys": ["Kawasaki", "motorcycle"],
+          "visibility": { "mode": "everyone" }
+        },
+        {
+          "id": "f_kawasaki_garage",
+          "text": "Hunter's Kawasaki is kept in Jack's garage.",
+          "status": "confirmed",
+          "source": { "type": "note", "ref": "family profile" },
+          "groups": ["hobbies", "household"],
+          "keys": ["garage", "motorcycle"],
+          "visibility": { "mode": "everyone" }
+        }
+      ],
+      "extensions": {}
+    },
+    {
       "slug": "persik",
       "type": "pet",
       "name": "Persik",
-      "aliases": ["the cat"],
+      "aliases": ["the cat", "Persik the cat"],
+      "visibility": { "mode": "everyone" },
       "facts": [
         {
           "id": "f_persik_food",
           "text": "Persik the cat eats wet food only — chicken.",
           "status": "confirmed",
           "source": { "type": "observation", "ref": "family life" },
-          "groups": ["household"]
+          "groups": ["household"],
+          "keys": ["Persik", "cat food"],
+          "visibility": { "mode": "everyone" }
         },
         {
           "id": "f_persik_vacuum",
           "text": "Persik is afraid of the vacuum cleaner.",
           "status": "confirmed",
           "source": { "type": "observation", "ref": "family life" },
-          "groups": ["household"]
+          "groups": ["household"],
+          "visibility": { "mode": "everyone" }
         },
         {
           "id": "f_persik_health",
           "text": "Persik has no allergies.",
           "status": "confirmed",
           "source": { "type": "observation", "ref": "family life" },
-          "groups": ["household"]
+          "groups": ["household"],
+          "visibility": { "mode": "everyone" }
         }
       ],
       "extensions": {}

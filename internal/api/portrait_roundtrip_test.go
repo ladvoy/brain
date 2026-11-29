@@ -72,3 +72,37 @@ func TestToGenFactKeepsPortraitFields(t *testing.T) {
 		t.Fatalf("revalidate: %v", patched.Revalidate)
 	}
 }
+
+func TestPortraitCardFoldsSpecLevelDefaults(t *testing.T) {
+	raw := []byte(`{
+		"slug": "kawasaki", "type": "object", "name": "Hunter's Kawasaki",
+		"visibility": {"mode": "everyone"},
+		"facts": []
+	}`)
+	var card model.PortraitCard
+	if err := json.Unmarshal(raw, &card); err != nil {
+		t.Fatal(err)
+	}
+	vis, _ := card.Defaults["visibility"].(map[string]any)
+	if vis["mode"] != "everyone" {
+		t.Fatalf("defaults.visibility=%v", card.Defaults["visibility"])
+	}
+	out, err := json.Marshal(card)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wire map[string]any
+	if err := json.Unmarshal(out, &wire); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := wire["defaults"]; ok {
+		t.Fatalf("export must not emit defaults blob: %s", out)
+	}
+	got, _ := wire["visibility"].(map[string]any)
+	if got["mode"] != "everyone" {
+		t.Fatalf("export visibility=%v", wire["visibility"])
+	}
+	if wire["type"] != "object" {
+		t.Fatalf("type=%v", wire["type"])
+	}
+}

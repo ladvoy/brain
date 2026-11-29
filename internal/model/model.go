@@ -182,6 +182,81 @@ type PortraitCard struct {
 	Extensions map[string]any `json:"extensions,omitempty"`
 }
 
+// Spec card-level defaults live as sibling fields (visibility, keys, …), not a `defaults` object.
+var cardDefaultKeys = []string{"visibility", "keys", "time", "revalidate", "interpretation", "disclosure", "core"}
+
+func (c *PortraitCard) UnmarshalJSON(b []byte) error {
+	var raw map[string]any
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	type alias PortraitCard
+	var a alias
+	if err := json.Unmarshal(b, &a); err != nil {
+		return err
+	}
+	*c = PortraitCard(a)
+	if c.Defaults == nil {
+		c.Defaults = map[string]any{}
+	}
+	for _, k := range cardDefaultKeys {
+		if v, ok := raw[k]; ok {
+			c.Defaults[k] = v
+		}
+	}
+	if len(c.Defaults) == 0 {
+		c.Defaults = nil
+	}
+	return nil
+}
+
+func (c PortraitCard) MarshalJSON() ([]byte, error) {
+	type wire struct {
+		Slug           string         `json:"slug"`
+		Type           string         `json:"type"`
+		Name           string         `json:"name"`
+		Aliases        []string       `json:"aliases,omitempty"`
+		Visibility     any            `json:"visibility,omitempty"`
+		Keys           any            `json:"keys,omitempty"`
+		Time           any            `json:"time,omitempty"`
+		Revalidate     any            `json:"revalidate,omitempty"`
+		Interpretation any            `json:"interpretation,omitempty"`
+		Disclosure     any            `json:"disclosure,omitempty"`
+		Core           any            `json:"core,omitempty"`
+		Facts          []PortraitFact `json:"facts,omitempty"`
+		Extensions     map[string]any `json:"extensions,omitempty"`
+	}
+	w := wire{
+		Slug: c.Slug, Type: c.Type, Name: c.Name, Aliases: c.Aliases,
+		Facts: c.Facts, Extensions: c.Extensions,
+	}
+	if len(w.Aliases) == 0 {
+		w.Aliases = nil
+	}
+	if len(w.Extensions) == 0 {
+		w.Extensions = nil
+	}
+	for k, v := range c.Defaults {
+		switch k {
+		case "visibility":
+			w.Visibility = v
+		case "keys":
+			w.Keys = v
+		case "time":
+			w.Time = v
+		case "revalidate":
+			w.Revalidate = v
+		case "interpretation":
+			w.Interpretation = v
+		case "disclosure":
+			w.Disclosure = v
+		case "core":
+			w.Core = v
+		}
+	}
+	return json.Marshal(w)
+}
+
 type PortraitFact struct {
 	ID             string               `json:"id"`
 	Text           string               `json:"text"`

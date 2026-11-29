@@ -13,7 +13,7 @@ Assembly pipeline: match → shared groups → visibility → interpretation →
 
 ## Status
 
-**Fitness gate green** (T001–T027) and **closeout done** (T028–T030): OpenAPI + Swagger UI, quickstart verified live (Carter two-role), Dockerfile + compose draft.
+**Fitness gate green** (T001–T027) and **closeout done** (T028–T031): OpenAPI + Swagger UI, quickstart verified live (Carter two-role), Dockerfile + compose draft, non-person cards (pet/object) in the Carter fixture.
 
 ## Run locally
 

@@ -51,6 +51,7 @@
 - [x] **T028** OpenAPI served at `/openapi.json` + Swagger UI mounted (FR-022)
 - [x] **T029** `quickstart.md` executed end-to-end manually; two-role check done live
 - [x] **T030** Brain README updated; re-vendor checklist run (L1 changed: architecture skeleton, ADR-0004); Dockerfile (distroless) + compose draft for `self-host`
+- [x] **T031** Non-person cards (FR-028 / SC-005): pet and object in Carter fixture; golden match + owner-only on an object card
 
 ## Notes
 

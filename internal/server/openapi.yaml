@@ -574,7 +574,7 @@ components:
       required: [slug, type, name]
       properties:
         slug: { type: string }
-        type: { type: string }
+        type: { type: string, description: "Open vocabulary; same fields for person, pet, object, place, family, …" }
         name: { type: string }
         aliases: { type: array, items: { type: string } }
         defaults: { type: object }

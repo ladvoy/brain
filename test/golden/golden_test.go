@@ -254,6 +254,131 @@ func TestFR027_LatencySmoke(t *testing.T) {
 	}
 }
 
+// TestFR028_NonPersonCards — pet and object subjects (T031 / SC-005).
+func TestFR028_NonPersonCards(t *testing.T) {
+	env, tok := setupCarter(t)
+
+	t.Run("import_keeps_types", func(t *testing.T) {
+		pet := getCard(t, env, tok, "persik")
+		if pet["type"] != "pet" {
+			t.Fatalf("persik type=%v", pet["type"])
+		}
+		obj := getCard(t, env, tok, "kawasaki")
+		if obj["type"] != "object" {
+			t.Fatalf("kawasaki type=%v", obj["type"])
+		}
+	})
+
+	t.Run("rebecca_sees_pet_food", func(t *testing.T) {
+		block := ask(t, env, tok, "rebecca", "What does Persik the cat eat?")
+		text, ok := factText(block, "f_persik_food")
+		if !ok {
+			t.Fatalf("f_persik_food missing; facts=%v matched=%v", factIDs(block), matchedCards(block))
+		}
+		if !strings.Contains(strings.ToLower(text), "chicken") {
+			t.Fatalf("pet food text: %s", text)
+		}
+		if !hasMatched(block, "persik") {
+			t.Fatalf("matched_cards=%v want persik", matchedCards(block))
+		}
+	})
+
+	t.Run("rebecca_sees_motorcycle", func(t *testing.T) {
+		block := ask(t, env, tok, "rebecca", "Where is Hunter Kawasaki motorcycle kept?")
+		if _, ok := factText(block, "f_kawasaki_garage"); !ok {
+			t.Fatalf("f_kawasaki_garage missing; facts=%v matched=%v", factIDs(block), matchedCards(block))
+		}
+		if !hasMatched(block, "kawasaki") {
+			t.Fatalf("matched_cards=%v want kawasaki", matchedCards(block))
+		}
+	})
+
+	t.Run("card_default_everyone_covers_object_fact", func(t *testing.T) {
+		resp := doJSON(t, env, "POST", "/v1/projects/carter/cards", tok.AdminToken, nil, map[string]any{
+			"slug": "blue-tin", "type": "object", "name": "the blue tin",
+			"aliases": []string{"tin"},
+			"defaults": map[string]any{"visibility": map[string]string{"mode": "everyone"}},
+		})
+		if resp.StatusCode != 201 {
+			t.Fatalf("create object: %d %s", resp.StatusCode, readBody(resp))
+		}
+		_ = resp.Body.Close()
+		resp = doJSON(t, env, "POST", "/v1/projects/carter/cards/blue-tin/facts", tok.AdminToken, nil, map[string]any{
+			"id":     "f_blue_tin_key",
+			"text":   "The spare dacha key lives in the blue tin.",
+			"status": "confirmed",
+			"source": map[string]string{"type": "note", "ref": "family profile"},
+		})
+		if resp.StatusCode != 201 {
+			t.Fatalf("create tin fact: %d %s", resp.StatusCode, readBody(resp))
+		}
+		_ = resp.Body.Close()
+		block := ask(t, env, tok, "rebecca", "Where is the spare key in the blue tin?")
+		if _, ok := factText(block, "f_blue_tin_key"); !ok {
+			t.Fatalf("card-level everyone default did not expose object fact; facts=%v matched=%v", factIDs(block), matchedCards(block))
+		}
+	})
+
+	t.Run("owner_only_on_object_is_author", func(t *testing.T) {
+		resp := doJSON(t, env, "POST", "/v1/projects/carter/cards/kawasaki/facts", tok.AdminToken, nil, map[string]any{
+			"id":     "f_kawasaki_insurance",
+			"text":   "Rose noted the Kawasaki insurance is due in January.",
+			"author": "rose",
+			"status": "confirmed",
+			"source": map[string]string{"type": "note", "ref": "Rose's notes"},
+			"groups": []string{"money"},
+			"visibility": map[string]string{"mode": "owner"},
+		})
+		if resp.StatusCode != 201 {
+			t.Fatalf("create owner fact: %d %s", resp.StatusCode, readBody(resp))
+		}
+		_ = resp.Body.Close()
+
+		rose := ask(t, env, tok, "rose", "Kawasaki motorcycle insurance")
+		if _, ok := factText(rose, "f_kawasaki_insurance"); !ok {
+			t.Fatalf("rose should see object owner fact; facts=%v", factIDs(rose))
+		}
+		becca := ask(t, env, tok, "rebecca", "Kawasaki motorcycle insurance")
+		if _, ok := factText(becca, "f_kawasaki_insurance"); ok {
+			t.Fatal("rebecca must not see object owner fact")
+		}
+		if reason := excluded(becca)["f_kawasaki_insurance"]; reason != "" && reason != "deny_owner" {
+			t.Fatalf("exclude reason: %s", reason)
+		}
+	})
+}
+
+func getCard(t *testing.T, env *testharness.Env, tok tokens, slug string) map[string]any {
+	t.Helper()
+	resp := doJSON(t, env, "GET", "/v1/projects/carter/cards/"+slug, tok.AdminToken, nil, nil)
+	if resp.StatusCode != 200 {
+		t.Fatalf("get %s: %d %s", slug, resp.StatusCode, readBody(resp))
+	}
+	var out map[string]any
+	mustDecode(t, resp, &out)
+	return out
+}
+
+func matchedCards(block map[string]any) []string {
+	audit, _ := block["audit"].(map[string]any)
+	raw, _ := audit["matched_cards"].([]any)
+	out := make([]string, 0, len(raw))
+	for _, v := range raw {
+		s, _ := v.(string)
+		out = append(out, s)
+	}
+	return out
+}
+
+func hasMatched(block map[string]any, slug string) bool {
+	for _, s := range matchedCards(block) {
+		if s == slug {
+			return true
+		}
+	}
+	return false
+}
+
 func ask(t *testing.T, env *testharness.Env, tok tokens, principal, query string) map[string]any {
 	t.Helper()
 	resp := doJSON(t, env, "POST", "/v1/projects/carter/context", tok.ContextToken,
